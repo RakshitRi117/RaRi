@@ -1,28 +1,67 @@
-"""Store sample embeddings in a separate persistent Chroma collection."""
+import os
+import chromadb
+from openai import OpenAI
+from dotenv import load_dotenv
 
-from rag import SAMPLES, create_chunks, get_embedding
-from settings import ROOT, load_settings
+load_dotenv()
 
+client = OpenAI(
+    base_url=os.getenv("BASE_URL"),
+    api_key=os.getenv("API_KEY")
+)
 
-def main():
-    import chromadb
+EMBED_MODEL = os.getenv("EMBED_MODEL")
 
-    load_settings()
-    chunks = create_chunks(SAMPLES)
-    documents = [c["text"] for c in chunks]
-    chroma = chromadb.PersistentClient(path=str(ROOT / ".rari" / "chroma"))
-    collection = chroma.get_or_create_collection(
-        name="rari_demo_index", configuration={"hnsw": {"space": "cosine"}}
+#Get the embedding of a text using EMBED_MODEL
+def get_embedding(text):
+    response = client.embeddings.create(
+        model=EMBED_MODEL,
+        input=text
     )
-    collection.upsert(
-        ids=[f"{c['source']}:{c['chunk_id']}" for c in chunks],
-        documents=documents,
-        embeddings=[get_embedding(text) for text in documents],
-    )
-    query = "When does the studio ship preview builds?"
-    results = collection.query(query_embeddings=[get_embedding(query)], n_results=1)
-    print(results["documents"][0])
+    return response.data[0].embedding
 
 
-if __name__ == "__main__":
-    main()
+chunks = {
+    "c0": "Leave Policy - Maternity Leave\nMaternity leave is 26 weeks of paid leave for the first two children.",
+    "c1": "Medical Policy - Maternity Cover\nHospitalization for childbirth is covered up to 75,000 rupees.",
+    "c2": "Travel Expense - Reimbursement\nSubmit expense claims within 30 days of the trip. Approved claims are reimbursed within 7 working days.",
+    "c3": "Tech Docs - Deployment Windows\nProduction deployments are allowed on Tuesdays and Thursdays between 11 AM and 4 PM.",
+}
+
+ids = list(chunks.keys())
+documents = list(chunks.values())
+
+embeddings = []
+for s in documents:
+    embedding = get_embedding(s)
+    embeddings.append(embedding)
+
+
+chroma = chromadb.PersistentClient(path="./chromadbStorage")# Why we use persistent client ? So that next time it checks for these info in database rather than directly doing it..
+
+
+zorvex_collection = chroma.get_or_create_collection(
+    name="zorvex_technology",
+    configuration={
+        "hnsw": {# hnsw is an very effecient algorithm
+            "space": "cosine",# techique what to use as chromadb can use 3 technique to find similarity.
+        }
+    }
+)
+
+zorvex_collection.upsert( #It will update if an Id is existing, otherwise it will insert a new record
+    ids=ids,
+    documents=documents,
+    embeddings=embeddings,
+)
+
+
+query = "When is the production deployment allowed ? "
+query_embdding = get_embedding(query)
+
+results = zorvex_collection.query(
+    query_embeddings=[query_embdding],
+    n_results=1
+)
+
+print(results["documents"][0])

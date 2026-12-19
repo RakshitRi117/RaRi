@@ -1,16 +1,47 @@
-"""See the tool requests assembled from a stream without executing them."""
+# standard library imports
+import os
+from types import SimpleNamespace
 
-import json
+# Third-party imports
+from openai import OpenAI
+from dotenv import load_dotenv
 
-from RaRi import build_tool_calls_payload, stream_chat
-from settings import load_settings
+# Local modules
+from tools import TOOLS
 
+load_dotenv()
 
-def main():
-    load_settings()
-    _, calls = stream_chat([{"role": "user", "content": "What is the weather in Pune?"}])
-    print(json.dumps(build_tool_calls_payload(calls), indent=2))
+client = OpenAI(
+    base_url=os.getenv("BASE_URL"),
+    api_key=os.getenv("API_KEY"),
+)
 
+stream = client.chat.completions.create(
+    model=os.getenv("MODEL"),
+    messages=[{"role": "user", "content": "What is the weather in Pune ?"}],
+    tools=TOOLS,
+    stream=True,
+)
 
-if __name__ == "__main__":
-    main()
+calls = {}   # index -> tool call being built
+
+for chunk in stream:
+    if not chunk.choices:                       # some servers send chunks with no choices
+        continue
+    delta = chunk.choices[0].delta
+
+    for tc in (delta.tool_calls or []):
+        obj = calls.setdefault(
+            tc.index,
+            SimpleNamespace(id=None, function=SimpleNamespace(name="", arguments="")),
+        )
+        if tc.id:
+            obj.id = tc.id
+        if tc.function and tc.function.name:
+            obj.function.name += tc.function.name
+        if tc.function and tc.function.arguments:
+            obj.function.arguments += tc.function.arguments
+
+calls_list = []
+for key in sorted(calls):
+    calls_list.append(calls[key])

@@ -1,45 +1,36 @@
-"""Discover MCP tools over stdio. Call one only when requested explicitly."""
+import os
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
-import argparse
 import asyncio
-import sys
+from pathlib import Path
+from fastmcp import Client
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+#SERVER_FILE = "mcp_servers/weatherServer.py"
 
-from settings import ROOT
+#SAMPLE_INPUTS = {"get_city_weather": {"city": "Delhi"}}
 
-SERVERS = {
-    "utility": ("mcp_servers.utilityServer", "get_current_time", {}),
-    "weather": ("mcp_servers.weatherServer", "get_city_weather", {"city": "Delhi"}),
-    "knowledge": (
-        "mcp_servers.knowledgeBase.knowledgeBaseServer",
-        "search_knowledge_base",
-        {"query": "When does the studio ship preview builds?"},
-    ),
-}
+SERVER_FILE = "mcp_servers/knowledgeBase/knowledgeBaseServer.py"
+SAMPLE_INPUTS = {"search_knowledge_base": {"query": "How many days are given for mternity leave in our organisation ?"}}
 
+def result_to_text(result):
+    parts = []
+    for item in result.content:
+        if item.type == "text":
+            parts.append(item.text)
+    return "\n".join(parts).strip()
 
-async def inspect_server(name, call=False):
-    module, tool, args = SERVERS[name]
-    params = StdioServerParameters(command=sys.executable, args=["-m", module], cwd=str(ROOT))
-    async with stdio_client(params) as (reader, writer):
-        async with ClientSession(reader, writer) as client:
-            await client.initialize()
-            tools = (await client.list_tools()).tools
-            for item in tools:
-                print(f"{item.name}  {item.description}")
-            if call:
-                result = await client.call_tool(tool, args)
-                if result.isError:
-                    raise RuntimeError(f"{tool} failed")
-                print("\n".join(item.text for item in result.content if item.type == "text"))
-            return [item.name for item in tools]
+async def main():
+    async with Client(Path(SERVER_FILE)) as client:
+        tools = await client.list_tools()
+        print(f"{SERVER_FILE} has {len(tools)} tool(s)\n")
 
+        for tool in tools:
+            print("Tool    :", tool.name)
+            print("Description    :", tool.description)
+            print("Inputs    :", tool.input_schema)
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("server", choices=SERVERS, default="utility", nargs="?")
-    parser.add_argument("--call", action="store_true", help="Call the selected server's sample tool")
-    args = parser.parse_args()
-    asyncio.run(inspect_server(args.server, args.call))
+            result = await client.call_tool(tool.name, SAMPLE_INPUTS.get(tool.name, {}))
+            print("Result   :", result_to_text(result))
+            print()
+
+asyncio.run(main())

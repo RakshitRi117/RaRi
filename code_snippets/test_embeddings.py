@@ -1,18 +1,19 @@
-"""Embed a batch of short strings in one request."""
+from openai import OpenAI
+import os
+from dotenv import load_dotenv
 
-from settings import get_client, load_settings, required
+load_dotenv() #by default looks for .env file
 
+client = OpenAI(
+    base_url=os.getenv("BASE_URL"),
+    api_key=os.getenv("API_KEY")
+)
 
-def main():
-    load_settings()
-    response = get_client().embeddings.create(
-        model=required("EMBED_MODEL"),
-        input=["I write Python", "Python is a language", "He is a good coder"],
-    )
-    for i, item in enumerate(response.data):
-        print(f"Embedding {i} has {len(item.embedding)} values")
-        print(item.embedding[:5])
+response = client.embeddings.create(
+    model=os.getenv("EMBED_MODEL"),
+    input=["I am a good boy", "Python is a good language", "He is a good coder"],
+)
 
-
-if __name__ == "__main__":
-    main()
+for i, emb in enumerate(response.data):
+    print(f"Embedding {i} length: {len(emb.embedding)}")
+    print(emb.embedding[:5])

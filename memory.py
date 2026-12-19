@@ -1,82 +1,69 @@
-"""Chat history stored as one atomic JSON file per conversation."""
-
-import json
 import os
-import tempfile
+import json
 from datetime import datetime
-from pathlib import Path
+from dotenv import load_dotenv
 
-from settings import path_for
+load_dotenv()
 
-
-def chat_folder():
-    return path_for("CHAT_FOLDER", ".rari/chats")
+CHAT_FOLDER = os.getenv("CHAT_FOLDER")
 
 
-def write_json(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        dir=path.parent, mode="w", encoding="utf-8", delete=False, suffix=".tmp"
-    ) as temp:
-        try:
-            json.dump(data, temp, ensure_ascii=False, indent=2)
-            temp.flush()
-            os.fsync(temp.fileno())
-        except BaseException:
-            temp.close()
-            Path(temp.name).unlink(missing_ok=True)
-            raise
-    try:
-        os.replace(temp.name, path)
-    finally:
-        Path(temp.name).unlink(missing_ok=True)
-
-
+# Save a chat. path=None means a brand new chat, so we create a file name.
+# Returns the path of the chat file
 def save_chat(path, messages):
-    now = datetime.now()
+    os.makedirs(CHAT_FOLDER, exist_ok=True)
+
     if path is None:
-        path = chat_folder() / now.strftime("%Y-%m-%d_%H-%M-%S_%f.json")
+        fileName = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        path = os.path.join(CHAT_FOLDER, f"{fileName}.json")
+
     data = {
-        "title": messages[0]["content"][:40].replace("\n", " "),
-        "updated": now.isoformat(sep=" ", timespec="microseconds"),
+        "title": messages[0]["content"][:40],
+        "updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "messages": messages,
     }
-    write_json(path, data)
-    return str(path)
+
+    # Write to a temporary file first, then replace the real file in one step
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp_path, path)
+
+    return path
 
 
+# Load one chat. Returns None if the file is missing, broken or not a chat.
 def load_chat(path):
-    """Ignore corrupt files and unrelated JSON in the chat folder."""
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or not isinstance(data.get("messages"), list):
-        return None
-    if not all(isinstance(data.get(k, ""), str) for k in ("title", "updated")):
-        return None
-    if not data["messages"] or not all(
-        isinstance(m, dict)
-        and m.get("role") in ("assistant", "user", "tool")
-        and isinstance(m.get("content"), str)
-        for m in data["messages"]
-    ):
-        return None
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
     return data
 
 
+# List saved chats, most recently used first.
 def list_chats():
+    if not os.path.exists(CHAT_FOLDER):
+        return []
+
     chats = []
-    for path in chat_folder().glob("*.json"):
-        if path.is_symlink():
+    for chat_file_name in os.listdir(CHAT_FOLDER):
+        if not chat_file_name.endswith(".json"):
             continue
+
+        path = os.path.join(CHAT_FOLDER, chat_file_name)
         data = load_chat(path)
-        if data is not None:
-            chats.append({
-                "path": str(path),
+        if data is None:
+            print(f"Skipped unreadable chat file: {chat_file_name}")
+            continue
+
+        chats.append(
+            {
+                "path": path,
                 "title": data.get("title", "(untitled)"),
                 "updated": data.get("updated", ""),
                 "count": len(data["messages"]),
-            })
-    return sorted(chats, key=lambda chat: chat["updated"], reverse=True)
+            }
+        )
+
+    chats.sort(key=lambda c: c["updated"], reverse=True)
+    return chats

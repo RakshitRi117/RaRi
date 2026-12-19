@@ -1,13 +1,33 @@
-"""Run with python -m mcp_servers.knowledgeBase.knowledgeBaseServer."""
+from fastmcp import FastMCP
+from rag import*
+import logging
 
-from mcp.server.fastmcp import FastMCP
+logger = logging.getLogger(__name__)
+mcp = FastMCP("Knowledge Base Server")
 
-from mcp_servers.knowledgeBase.rag import search_knowledge_base
-from settings import load_settings
 
-mcp = FastMCP("RaRi Knowledge Base")
-mcp.tool()(search_knowledge_base)
 
-if __name__ == "__main__":
-    load_settings()
-    mcp.run()
+@mcp.tool()
+def search_knowledge_base(query):
+    """"Searches the Zorvex Technologies company knowledge base: leave, medical, HR, hiring, tech, incident 
+                            reports and travel expense policies. Use it for any question about company policies or documents. 
+                            Returns the most relevant passages with their source."""
+    results = search(query, top_k=2)
+
+    logger.info(f"📚 Knowledge base search: {query}")
+    for r in results:
+        logger.info(f"   {r['score']:.2f} - {r['source']} #{r['chunk_id']}")
+
+    blocks = []
+    for r in results:
+        sourceFileName = r['source']
+        chunkId        = r['chunk_id']
+        chunkText      = r['text']
+
+        header = f"[{sourceFileName} #{chunkId}]"
+        block  = f"{header}\n{chunkText}"
+        blocks.append(block)
+
+    return "\n\n".join(blocks)
+
+mcp.run(show_banner=False)

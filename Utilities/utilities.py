@@ -1,9 +1,9 @@
-"""Keep diagnostics off the MCP standard output stream."""
-
 import os
-import sys
+
+START_SEQUENCE = "\033[90m"  # ANSI escape code for gray text
+END_SEQUENCE = "\033[0m"  # ANSI escape code to reset text color
 
 
 def log(text):
-    if os.getenv("DEBUG", "").lower() == "true":
-        print(f"  {text}", file=sys.stderr)
+    if os.getenv("DEBUG") == "True":
+        print(f"  {START_SEQUENCE}{text}{END_SEQUENCE}")

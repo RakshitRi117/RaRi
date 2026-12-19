@@ -1,3 +1,0 @@
-The demo studio ships preview builds every Wednesday at 2 PM UTC.
-
-Add a preview link and a changelog entry to each release ticket.
