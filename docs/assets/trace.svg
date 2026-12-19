@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 366" width="1080" height="366" role="img" aria-labelledby="trace-title trace-desc">
+<title id="trace-title">One offline lookup in RaRi</title>
+<desc id="trace-desc">RaRi answers a question about preview builds by quoting releases.txt paragraph zero from the sample knowledge base.</desc>
+<defs>
+  <linearGradient id="shell" x2=".92" y2="1"><stop stop-color="#151a2b"/><stop offset="1" stop-color="#0c0e1c"/></linearGradient>
+  <linearGradient id="line"><stop stop-color="#74e7fc"/><stop offset="1" stop-color="#cf98fc"/></linearGradient>
+  <clipPath id="reveal"><rect class="typing" x="145" y="96" height="44" width="820"/></clipPath>
+</defs>
+<style>
+  .typing{animation:write 12s steps(40,end) infinite;transform-origin:145px 0}
+  .lookup{animation:appear 12s ease-out infinite}
+  .answer{animation:show 12s ease-out infinite}
+  .cite{animation:source 12s ease-out infinite}
+  @keyframes write{0%{transform:scaleX(0)}17%,96%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes appear{0%,13%,100%{opacity:0}19%,95%{opacity:1}}
+  @keyframes show{0%,22%,100%{opacity:0;transform:translateY(4px)}30%,95%{opacity:1;transform:translateY(0)}}
+  @keyframes source{0%,31%,100%{opacity:0}38%,94%{opacity:1}}
+  @media(prefers-reduced-motion:reduce){.typing,.lookup,.answer,.cite{animation:none}}
+</style>
+<rect width="1080" height="366" rx="24" fill="url(#shell)"/>
+<circle cx="36" cy="34" r="7" fill="#ff786c"/><circle cx="60" cy="34" r="7" fill="#ffcc61"/><circle cx="84" cy="34" r="7" fill="#53d887"/>
+<path d="M0 68H1080" stroke="#ffffff" stroke-opacity=".12"/>
+<g font-family="Consolas, DejaVu Sans Mono, monospace" fill="#e5efff" font-size="23">
+<text x="540" y="41" font-size="18" text-anchor="middle" fill="#b2bdd6">RaRi.py  —  offline sample</text>
+<text x="38" y="125" fill="#83ddff">You ›</text>
+<text x="147" y="125" clip-path="url(#reveal)">When does the studio ship preview builds?</text>
+<g class="lookup"><path d="M149 152v15h17" stroke="#767f9a" fill="none" stroke-width="2"/><text x="180" y="172" font-size="19" fill="#a4b0ca">Keyword search · 14 sample passages</text></g>
+<g class="answer"><text x="38" y="236" fill="#c8adff">RaRi ›</text>
+<text x="147" y="236">The demo studio ships preview builds every</text>
+<text x="147" y="272">Wednesday at 2 PM UTC.</text></g>
+<g class="cite"><rect x="147" y="301" width="3.5" height="23" rx="1.7" fill="url(#line)"/><text x="164" y="320" fill="#a1c8ff" font-size="20">releases.txt #0</text></g>
+</g></svg>
