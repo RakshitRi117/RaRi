@@ -1,2 +1,2 @@
 -r requirements-mcp.txt
-chromadb>=1.1,<2
+chromadb>=1.5.9,<2
