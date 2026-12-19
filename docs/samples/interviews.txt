@@ -1,0 +1,3 @@
+The demo hiring process pairs a portfolio walkthrough with a collaborative coding exercise.
+
+The interview panel sends candidates a short design prompt one day before the session.
