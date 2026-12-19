@@ -1,0 +1,3 @@
+The incident handoff should include the impacted feature, the current workaround and the next check-in time.
+
+For a retrospective, record what surprised the team and choose one follow-up experiment.
