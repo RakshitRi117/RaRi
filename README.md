@@ -1,20 +1,81 @@
 <p align="center">
-  <a href="https://rakshitri117.github.io/RaRi/"><img src="docs/assets/rari.svg" width="100%" alt="RaRi · A Python AI agent. Ask a question. See the source."></a>
+  <a href="https://rakshitri117.github.io/RaRi/"><img src="docs/assets/rari.svg" width="100%" alt="RaRi · Python AI agent with RAG, tool calling and chat memory, plus three MCP servers"></a>
 </p>
 
 <p align="center">
-  <a href="https://rakshitri117.github.io/RaRi/#demo"><strong>Try the interactive demo ↗</strong></a>
-  &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
-  &nbsp; · &nbsp; <a href="#inside-rari">How it works</a>
+  <a href="https://rakshitri117.github.io/RaRi/#demo"><strong>Try the demo ↗</strong></a>
+  &nbsp; · &nbsp; <a href="#rag">RAG</a>
   &nbsp; · &nbsp; <a href="#mcp-servers">MCP servers</a>
+  &nbsp; · &nbsp; <a href="#inside-rari">Agent loop</a>
+  &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="#experiments">Experiments</a>
 </p>
 
-**RaRi is a Python assistant for the terminal.** Ask about a policy and it can look up the relevant paragraphs, stream a reply and cite the source. Ask for the weather in your city and it can chain two tool calls. Close the terminal and pick up the conversation later with `/resume`.
+**RaRi is a Python terminal agent that can show you the paragraph behind an answer.** It uses retrieval-augmented generation (RAG) to search your documents, streams replies as the model writes them and saves conversations locally. Three separate FastMCP servers make the tools available to Model Context Protocol (MCP) clients.
 
-<a href="https://rakshitri117.github.io/RaRi/#demo"><img src="docs/assets/trace.svg" width="100%" alt="Illustrated example of a question about preview builds and the matching source paragraph from releases.txt"></a>
+| Follow a request | What happens | Source |
+| --- | --- | --- |
+| [RAG and citations](https://rakshitri117.github.io/RaRi/#rag) | A policy question becomes a semantic search across embedded paragraphs. | [rag.py](rag.py) |
+| [MCP tool discovery](https://rakshitri117.github.io/RaRi/#mcp) | An async client discovers a server's tools, inspects their schemas and calls one. | [Client](code_snippets/mcp_client_test.py) · [Servers](mcp_servers/) |
+| [Streaming and tool chaining](https://rakshitri117.github.io/RaRi/#tools) | The agent assembles streamed function calls and can use one result to request another. | [RaRi.py](RaRi.py) · [tools.py](tools.py) |
+| [Conversation memory](https://rakshitri117.github.io/RaRi/#memory) | A saved chat restores the messages and tool results behind a follow-up question. | [memory.py](memory.py) |
 
-The [browser demo](https://rakshitri117.github.io/RaRi/) lets you search 14 fictional passages and expand each citation. It uses local keyword matching and runs without an API key. The Python agent uses embeddings and a chat model.
+## RAG
+
+Ask **“What receipt do I need for travel expenses?”** The answer should point to [fieldwork.txt #1](docs/samples/fieldwork.txt), the second paragraph in the sample file.
+
+> Attach one receipt per journey and include the workshop code.
+
+1. **Index the documents.** [RaRi's retriever](rag.py) splits UTF-8 text files at blank lines, numbers each paragraph from zero and stores its embedding, text and source in a local JSON index.
+2. **Rank the passages.** The search tool embeds the query and uses NumPy to compare it with each paragraph by cosine similarity. [The tool](tools.py) requests the two closest matches.
+3. **Generate a cited reply.** The model receives the passages with filename and paragraph labels. The [system prompt](RaRi.py) asks it to cite the source and say when it cannot find an answer. The citation is model-generated, so you can check it against the original text.
+
+[Step through RAG ↗](https://rakshitri117.github.io/RaRi/#rag) · [See the separate ChromaDB experiment](code_snippets/chroma_simple.py)
+
+## MCP servers
+
+The terminal agent calls four Python functions directly. The MCP examples expose the same four capabilities through **three independent FastMCP servers**. An MCP client can discover a tool's name and input schema before calling it.
+
+| Server | Tools | What the client receives |
+| --- | --- | --- |
+| [Knowledge base](mcp_servers/knowledgeBase/knowledgeBaseServer.py) | `search_knowledge_base` | Source-labelled passages from the [server's retriever](mcp_servers/knowledgeBase/rag.py) |
+| [Utilities](mcp_servers/utilityServer.py) | `get_current_time`, `get_user_city` | Local date and time or the preset city, Bangalore |
+| [Weather](mcp_servers/weatherServer.py) | `get_city_weather` | Current conditions for a supplied city from wttr.in |
+
+The [async client example](code_snippets/mcp_client_test.py) starts the knowledge base server, calls `list_tools()` and sends a sample query with `call_tool()`. It prints the matching passages. In the terminal agent, a chat model takes the additional step of composing the answer.
+
+[Walk through an MCP request ↗](https://rakshitri117.github.io/RaRi/#mcp)
+
+## Inside RaRi
+
+Ask **“What's the weather in my city?”** The model can request `get_user_city()`, then pass the returned city to `get_city_weather()`. The city tool uses a fixed example location.
+
+[RaRi.py](RaRi.py) groups streamed tool-call fragments by index, reconstructs each function name and its JSON arguments, and pairs the result with the original call ID. It allows up to five model rounds per question.
+
+```mermaid
+flowchart TD
+    Q["Question and chat history"] --> M["Stream a model response"]
+    M --> D{"Tool calls?"}
+    D -->|Yes| T["Assemble calls and dispatch by name"]
+    T --> R["Search the knowledge base"]
+    T --> W["Read time, city or weather"]
+    R --> K["Rank paragraphs by cosine similarity"]
+    K --> C["Return two labelled passages"]
+    C --> M
+    W --> M
+    D -->|No| A["Finish streaming the answer"]
+    A --> H["Save the conversation locally"]
+```
+
+**Conversation memory** lives in [memory.py](memory.py). RaRi writes each chat to a temporary file before replacing its JSON record. Type `/resume` to restore a conversation, including prior tool results. [Debug logging](Utilities/utilities.py) can show the tool calls and retrieval scores when `DEBUG=True`.
+
+[Explore tool chaining ↗](https://rakshitri117.github.io/RaRi/#tools) · [Follow a saved chat ↗](https://rakshitri117.github.io/RaRi/#memory)
+
+## Browser demo
+
+<a href="https://rakshitri117.github.io/RaRi/#demo"><img src="docs/assets/trace.svg" width="100%" alt="Browser search for preview builds with a matching paragraph from releases.txt"></a>
+
+[Try the offline search](https://rakshitri117.github.io/RaRi/#demo) across 14 fictional passages in seven files. It uses local keyword matching and expandable citations. The four illustrated walkthroughs explain the Python implementation without calling a model, connecting to an MCP server or sending your questions anywhere.
 
 ## Quick start
 
@@ -66,7 +127,7 @@ DEBUG=False
 The [sample folder](docs/samples/) contains seven fictional text files for this walkthrough. To use your own documents, point `KB_FOLDER` at a local directory of UTF-8 `.txt` files. Use a fresh vector store filename whenever you change documents or embedding models. RaRi reuses an existing index at startup.
 
 > [!IMPORTANT]
-> On first launch, RaRi sends the paragraphs to the embedding provider. The chat model receives messages and tool results, including retrieved text. Weather requests send the city to wttr.in. Use documents you have permission to share. Keep keys, saved conversations and generated indexes local.
+> On first launch, RaRi sends the paragraphs to the embedding provider. Search queries also go to the embedding provider. The chat model receives messages and tool results, including retrieved text and any history you resume. Weather requests send the city to wttr.in. Use documents you have permission to share. Keep keys, saved conversations and generated indexes local.
 
 ### Start a conversation
 
@@ -81,46 +142,16 @@ Try **“What does the travel policy say about receipts?”** Follow the citatio
 | `/resume` | Choose a conversation by number. |
 | `exit` | Leave the chat. |
 
-## Inside RaRi
+### Try the MCP client
 
-The agent can take up to five model rounds per question. Tool arguments often arrive in pieces. RaRi groups them by call index, then returns each result with its original call ID.
+After the setup above, install `fastmcp` in the same virtual environment and run the example from the repository root.
 
-```mermaid
-flowchart TD
-    Q["Question and history"] --> M["Stream a model response"]
-    M --> D{"Tool calls?"}
-    D -->|Yes| T["Assemble and dispatch"]
-    T --> R["Search documents"]
-    T --> W["Time, city or weather"]
-    R --> K["Rank paragraphs by cosine similarity"]
-    K --> C["Two passages with source labels"]
-    C --> M
-    W --> M
-    D -->|No| A["Display the answer"]
-    A --> H["Save the conversation"]
+```bash
+python -m pip install fastmcp
+python -m code_snippets.mcp_client_test
 ```
 
-| Component | Where to look |
-| --- | --- |
-| Streaming and the chat loop | [RaRi.py](RaRi.py) |
-| Four function schemas and tool dispatch | [tools.py](tools.py) |
-| Paragraph splitting, embedding cache and retrieval | [rag.py](rag.py) |
-| Conversation persistence and resuming | [memory.py](memory.py) |
-| Optional debug output | [Utilities/utilities.py](Utilities/utilities.py) |
-
-The supplied city tool returns a fixed example city. A citation is a prompt instruction, so check the referenced paragraph when accuracy matters.
-
-## MCP servers
-
-The terminal calls Python functions directly. Three separate FastMCP servers expose the same kinds of tools to Model Context Protocol clients. Install `fastmcp` in your project environment to explore them.
-
-| Server | Tools |
-| --- | --- |
-| [Utilities](mcp_servers/utilityServer.py) | `get_current_time` · `get_user_city` |
-| [Weather](mcp_servers/weatherServer.py) | `get_city_weather` |
-| [Knowledge base](mcp_servers/knowledgeBase/knowledgeBaseServer.py) | `search_knowledge_base` |
-
-The [MCP client example](code_snippets/mcp_client_test.py) launches the knowledge server, lists its tools and makes a sample call. Run it from the repository root with the same model settings as the agent.
+In PowerShell, use `.\.venv\Scripts\python.exe` in place of `python` if the environment is inactive. The example asks about maternity leave, which the fictional sample files do not cover. Use it to inspect discovery and the returned passages. The server ranks matches even when a policy is absent.
 
 ## Experiments
 
@@ -133,7 +164,7 @@ Eight standalone scripts explore the pieces behind RaRi. Several of them make li
 | Retrieval | [Whole documents](code_snippets/doc_search.py) · [Individual paragraphs](code_snippets/chunk_search.py) |
 | Integrations | [Chroma](code_snippets/chroma_simple.py) · [MCP client](code_snippets/mcp_client_test.py) |
 
-The Chroma experiment also needs `chromadb`. Use `python -m code_snippets.stream_tools_test` from the repository root for the streaming example that imports `tools.py`.
+The [ChromaDB experiment](code_snippets/chroma_simple.py) uses a persistent collection and needs `chromadb`. The terminal agent uses the JSON index described above. Use `python -m code_snippets.stream_tools_test` from the repository root for the streaming example that imports `tools.py`.
 
 ---
 

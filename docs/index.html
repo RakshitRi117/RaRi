@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1022">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<meta name="description" content="Search the sample knowledge base behind RaRi, a Python agent with streaming tools and local chat history.">
-<title>RaRi · Ask a question. See the source.</title>
+<meta name="description" content="Explore retrieval-augmented generation (RAG), MCP servers, streaming tool calls and chat memory in RaRi, a Python AI agent.">
+<title>RaRi · RAG, MCP and tool calling in Python</title>
 <style>
 :root{color-scheme:dark;--bg:#080913;--ink:#f7f8ff;--dim:#a8aec7;--sub:#c8cfee;--line:#ffffff20;--card:#141624;--soft:#ffffff09;--blur:#080913d9;--accent:#9bdfff;--deep:#c2b2ff;--inv:#111324;--sh:0 24px 64px #0002;--grad:linear-gradient(110deg,#80def8,#bdadff 52%,#eba9f7);--glow:#5b46bb40;--glow2:#195b9f30}
 html.light{color-scheme:light;--bg:#f7f8fc;--ink:#121426;--dim:#595e79;--sub:#303857;--line:#1b275922;--card:#fff;--soft:#2e449909;--blur:#f7f8fcd9;--accent:#155eb6;--deep:#684bb8;--inv:#fff;--sh:0 19px 65px #2942a410;--grad:linear-gradient(110deg,#006eb3,#5341b4 56%,#963ca4);--glow:#9581f420;--glow2:#6ed6ff2b}
@@ -114,13 +114,69 @@ details[open] p{animation:rise .35s ease}
 .signal{overflow-wrap:anywhere;display:grid;align-items:center;justify-items:start;padding:24px;min-height:132px;background:radial-gradient(ellipse at bottom right,var(--glow),transparent 90%),var(--bg);border-radius:17px}
 .signal code{font:15px/1.75 ui-monospace,Consolas,monospace;color:var(--accent);white-space:pre-wrap}
 @media(max-width:680px){.tour{padding:18px}.tourHead{flex-wrap:wrap;gap:10px}.case,#replay{font-size:12px;padding:8px 11px}.stage{font-size:13px;display:grid;gap:5px}.journey{margin:22px 0}.detail{grid-template-columns:1fr;gap:18px}.signal{min-height:112px;padding:16px}.signal code{font-size:13px}.detail strong{font-size:21px}.detail p{font-size:15px}.detail>div:first-child{min-height:122px}}
+
+.paths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);padding:25px 0;margin-bottom:32px}
+.paths a{display:flex;gap:15px;align-items:center;min-width:0;padding:5px 0 5px clamp(16px,2vw,30px);border-left:1px solid var(--line)}
+.paths a:first-child{padding-left:0;border-left:0}
+.paths svg{width:30px;height:30px;flex:none;stroke:var(--accent);transition:transform .35s}
+.paths a:nth-child(even) svg{stroke:var(--deep)}
+.paths b,.paths small{display:block;line-height:1.35}
+.paths b{font-size:18px;font-weight:620;letter-spacing:-.028em}
+.paths b::after{content:" ↘";font-size:14px;color:var(--dim);font-weight:400}
+.paths small{color:var(--dim);font-size:14px;margin-top:3px}
+.paths a:hover b{color:var(--accent)}.paths a:hover svg{transform:translateY(-3px)}
+#design{position:relative}
+.caseAnchor{position:absolute;top:0;left:0}
+.tourHead{gap:12px;flex-wrap:wrap}
+.tourHead>div{max-width:100%}
+.tour .detail{min-height:192px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.detail p{line-height:1.55}
+.detail .guide,.columns .guide{font-size:14px}
+.guide:hover{text-decoration:underline;text-underline-offset:4px}
+.signal{min-width:0;min-height:165px;position:relative;overflow:hidden}
+.signal code{max-width:100%;font-size:14px;overflow-wrap:anywhere;word-break:normal}
+.signal:before{content:"";position:absolute;inset:16px auto 16px 0;width:2px;background:var(--grad)}
+.servers{margin:60px 0 0}
+.servers h3{margin-top:11px;font-size:clamp(25px,3vw,36px)}
+.servers>p{max-width:72ch;color:var(--dim)}
+.columns h4{font-size:21px;letter-spacing:-.04em;margin:0 0 10px}
+.columns article{min-width:0;position:relative;padding-top:23px}
+.columns article svg{margin-bottom:15px}
+.columns article code{color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+.columns article p{font-size:15px;line-height:1.6}
+.columns .guide{margin-top:12px}
+@media(max-width:960px){
+ .paths a{padding-left:12px;gap:10px}.paths b{font-size:16px}.paths small{font-size:12px}.paths svg{width:24px;height:24px}
+ .tour .case{padding:8px 12px}.tour .detail{gap:20px}.signal{padding:18px}
+}
+@media(max-width:810px){
+ .tourHead>div{display:grid;grid-template-columns:repeat(2,1fr);width:100%;border-radius:20px}
+ .tourHead{justify-content:end}.tour .case{border-radius:15px;padding:9px 5px}
+ .paths{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px;padding:19px 0;margin-bottom:21px}
+ .paths a:nth-child(odd){border:0;padding-left:0}
+}
+@media(max-width:680px){
+ .tour .detail{grid-template-columns:minmax(0,1fr);gap:14px}
+ .tour .case{font-size:13px}.tourHead{gap:12px}
+ .journey{gap:7px;align-items:stretch}.stage{font-size:12px;text-align:left;align-content:start;padding-bottom:9px}
+ .stage span{font-size:12px}.stage b{font-weight:550}
+ .detail .guide{margin-top:9px}.signal{min-height:125px}
+ .signal code{font-size:13px}.paths b{font-size:15px}.paths small{font-size:12px}
+ .servers{margin-top:41px}.columns{margin-top:18px}.columns article{padding:17px 0 0 43px}.columns article svg{position:absolute;top:19px;left:0;width:27px;height:27px}
+}
+@media(max-width:405px){
+ .paths a{gap:8px;padding-left:9px}.paths svg{width:20px;height:20px}
+ .paths small{font-size:11px}.paths b{font-size:14px}.paths b:after{content:""}
+ .tour .case{font-size:12px}.tour{padding:14px}.stage{font-size:11px}
+ .intro .btn{font-size:13px;padding:10px 12px}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body id="top">
 <div id="reading" aria-hidden="true"></div><header><div class="wrap between">
 <a href="#top" class="brand"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 13v6m6-11v16m7-21v26m7-19v12m6-9v6" stroke="var(--accent)" stroke-linecap="round" stroke-width="3.3"/></svg>RaRi</a>
-<nav aria-label="Main"><a href="#demo">Demo</a><a href="#design">How it works</a><a href="#start">Quick start</a><a href="https://github.com/RakshitRi117/RaRi">GitHub ↗</a>
+<nav aria-label="Main"><a href="#demo">Demo</a><a href="#design">Walkthroughs</a><a href="#start">Quick start</a><a href="https://github.com/RakshitRi117/RaRi">GitHub ↗</a>
 <button id="theme" aria-label="Switch appearance" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 13a9 9 0 1 1-10-10 7.3 7.3 0 0 0 10 10Z"/></svg></button>
 </nav></div></header>
 <main>
@@ -128,8 +184,8 @@ details[open] p{animation:rise .35s ease}
 <div class="copy">
 <div class="caption">RaRi &nbsp; / &nbsp; Python AI agent</div>
 <h1>Ask a question.<br><span>See the source.</span></h1>
-<p>RaRi searches your text files, streams replies in the terminal and shows where an answer came from.</p>
-<div class="row"><a class="btn primary" href="#demo">Try the demo <span aria-hidden="true">↓</span></a><a class="btn" href="#start">Run locally <span aria-hidden="true">›</span></a></div></div>
+<p>RaRi uses RAG to answer questions from your files, chains tool calls and remembers chats. Explore the Python agent and its three MCP servers.</p>
+<div class="row"><a class="btn primary" href="#demo">Try the demo <span aria-hidden="true">↓</span></a><a class="btn" href="#design">Explore the agent <span aria-hidden="true">›</span></a></div></div>
 <div class="art"><svg class="orb" viewBox="-288 -252 576 504" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
   <linearGradient id="ink" x1="0" x2="1" y1="0" y2="0.28">
     <stop stop-color="#090b16"/><stop offset="1" stop-color="#101028"/>
@@ -197,9 +253,15 @@ details[open] p{animation:rise .35s ease}
 <path d="M161.4 -25.2C170.4 -23.1 177.9 -13.0 172.6 4.0C167.3 21.0 148.2 43.7 120.5 62.0C92.7 80.2 57.9 93.3 30.8 101.0C3.6 108.6 -14.9 111.9 -25.9 116.9C-36.8 121.9 -41.9 129.2 -52.3 134.6C-62.6 139.9 -79.3 142.1 -99.1 132.2C-118.9 122.4 -140.3 99.8 -151.1 69.8C-161.9 39.8 -161.3 3.7 -152.3 -25.2C-143.4 -54.1 -127.7 -74.9 -117.3 -86.6C-106.9 -98.2 -102.7 -101.8 -101.4 -105.5C-100.1 -109.1 -100.1 -113.6 -89.3 -117.8C-78.5 -122.0 -56.0 -124.9 -25.9 -119.9C4.2 -114.9 40.2 -101.5 67.8 -84.2C95.4 -67.0 113.5 -47.3 122.7 -35.2C132.0 -23.2 133.9 -19.4 138.8 -20.8C143.7 -22.2 152.4 -27.3 161.4 -25.2Z" opacity="0.86"/>
 </g></g></svg></div>
 </div></div>
+<div class="wrap paths" role="group" aria-label="Jump to an illustrated walkthrough">
+<a href="#rag"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h11l4 4v4M4 2v20h7M8 7h5M8 11h3"/><circle cx="16" cy="16" r="4.5"/><path d="m19.5 19.5 3 3"/></svg><span><b>RAG</b><small>Semantic retrieval</small></span></a>
+<a href="#mcp"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><rect x="2" y="16" width="6" height="6" rx="1.4"/><rect x="16" y="16" width="6" height="6" rx="1.4"/><path d="M12 8v4M5 16v-4h14v4"/></svg><span><b>MCP</b><small>Three tool servers</small></span></a>
+<a href="#tools"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5q-2 0-2 2v4l-2 2 2 2v4q0 2 2 2h3m8-16h3q2 0 2 2v4l2 2-2 2v4q0 2-2 2h-3M9 12h6m-3-3 3 3-3 3"/></svg><span><b>Tool calling</b><small>Streaming &amp; chaining</small></span></a>
+<a href="#memory"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6m3-4v5l4 2"/></svg><span><b>Chat memory</b><small>Save &amp; resume</small></span></a>
+</div>
 <section id="demo" class="wrap section">
-<div class="caption">Interactive demo</div><h2>Find a passage.</h2>
-<p>Try a question or write your own. This browser demo matches keywords against 14 fictional passages from seven documents. Your question stays in this tab.</p>
+<div class="caption">Offline demo</div><h2>Find a passage.</h2>
+<p>Search 14 fictional passages from seven files and open a citation. This demo matches keywords in your browser. The Python agent uses embeddings and a chat model.</p>
 <div class="panel">
 <div class="panelTop between"><span class="row"><span aria-hidden="true" class="lights"></span>Sample knowledge base</span><span class="indicator">Offline search</span></div>
 <div class="lab">
@@ -219,26 +281,37 @@ details[open] p{animation:rise .35s ease}
 </div>
 </div>
 </section>
-<section class="section wrap" id="design"><div class="caption">Inside the Python agent</div><h2>One question, four tools.</h2>
-<p>In the Python agent, a chat model can request document search, local time, a preset city or a weather report.</p>
+<section class="section wrap" id="design">
+<span class="caseAnchor" id="rag"></span><span class="caseAnchor" id="mcp"></span><span class="caseAnchor" id="tools"></span><span class="caseAnchor" id="memory"></span>
+<div class="caption">Inside RaRi</div><h2>Follow a request.</h2>
+<p>Choose a walkthrough and step through the Python source. The examples are illustrative and make no API calls.</p>
 <div class="panel tour">
 <div class="between tourHead">
-<div role="group" aria-label="Walkthrough example"><button class="case" id="book" aria-pressed="true">Document search</button><button class="case" id="weather" aria-pressed="false">Weather</button></div>
+<div role="group" aria-label="Walkthrough">
+<button class="case" data-tour="rag" aria-pressed="true">RAG search</button>
+<button class="case" data-tour="mcp" aria-pressed="false">MCP client</button>
+<button class="case" data-tour="tools" aria-pressed="false">Tool chaining</button>
+<button class="case" data-tour="memory" aria-pressed="false">Chat memory</button>
+</div>
 <button id="replay" aria-label="Play steps">▷ &nbsp; Play steps</button>
 </div>
 <div class="journey" role="group" aria-label="Choose a step">
-<button class="stage" data-n="0"><span>01</span>Question</button>
-<button class="stage" data-n="1"><span>02</span>Tool call</button>
-<button class="stage" data-n="2"><span>03</span>Result</button>
-<button class="stage" data-n="3"><span>04</span>Answer</button>
+<button class="stage"><span>01</span><b>Index</b></button>
+<button class="stage"><span>02</span><b>Query</b></button>
+<button class="stage"><span>03</span><b>Rank</b></button>
+<button class="stage"><span>04</span><b>Cite</b></button>
 </div>
-<div class="detail" id="frame" aria-live="polite"><div><strong id="stageTitle"></strong><p id="stageInfo"></p></div><div class="signal"><code id="example"></code></div></div>
+<div class="detail" id="frame" aria-live="polite"><div><strong id="stageTitle"></strong><p id="stageInfo"></p><a id="sourceLink" class="guide" href="https://github.com/RakshitRi117/RaRi/blob/main/rag.py">View rag.py ↗</a></div><div class="signal"><code id="example"></code></div></div>
 </div>
+<div class="servers">
+<div class="caption">Model Context Protocol</div>
+<h3>Four tools. Three MCP servers.</h3>
+<p>The terminal agent calls Python functions directly. These separate FastMCP servers let an MCP client discover and call the same four capabilities.</p>
 <div class="columns">
-<article><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 32 32"><path d="M3 11V7q0-3 3-3h20q3 0 3 3v18q0 3-3 3H6q-3 0-3-3V11Zm0-1h26M8 15l4 4-4 4m8 0h7"/></svg><h3>Stream the reply</h3><p>Read the answer as it arrives. RaRi assembles tool requests from the stream and sends the results back to the model.</p></article>
-<article><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 32 32"><path d="M17 27H6V4h14l6 6v4M19 4v7h7M10 12h5m-5 5h4"/><circle cx="21" cy="21" r="6"/><path d="m25 25 5 5"/></svg><h3>Find the passage</h3><p>Embedding search ranks paragraphs by cosine similarity. The two closest passages include a filename and a paragraph number.</p></article>
-<article><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 32 32"><path d="M5 11a12 12 0 1 1 0 10M4 4v8h8m4-4v9l5 3"/></svg><h3>Resume a chat</h3><p>Reopen a saved conversation with <code>/resume</code>. History stays in local JSON files and goes to your provider when you continue the chat.</p></article>
-</div></section>
+<article><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h11l4 4v4M4 2v20h7M8 7h5M8 11h3"/><circle cx="16" cy="16" r="4.5"/><path d="m19.5 19.5 3 3"/></svg><h4>Knowledge base</h4><p><code>search_knowledge_base</code> returns two matching passages with their filenames and paragraph numbers.</p><a class="guide" href="https://github.com/RakshitRi117/RaRi/blob/main/mcp_servers/knowledgeBase/knowledgeBaseServer.py">View search server ↗</a></article>
+<article><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><h4>Utilities</h4><p><code>get_current_time</code> reads the local clock. <code>get_user_city</code> returns the preset example city, Bangalore.</p><a class="guide" href="https://github.com/RakshitRi117/RaRi/blob/main/mcp_servers/utilityServer.py">View utility server ↗</a></article>
+<article><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h12a4 4 0 0 0 0-8h-1.4A6 6 0 0 0 5 12a3.5 3.5 0 0 0 1 7Z"/><path d="M11 6a5 5 0 0 1 9 5"/></svg><h4>Weather</h4><p><code>get_city_weather</code> requests current conditions from wttr.in for the city supplied by the client.</p><a class="guide" href="https://github.com/RakshitRi117/RaRi/blob/main/mcp_servers/weatherServer.py">View weather server ↗</a></article>
+</div></div></section>
 <section class="wrap install" id="start"><div><div class="caption">Quick start</div><h2>Run it locally.</h2><p class="notes">Clone the project and set up a Python environment. The terminal agent needs a chat model, an embedding model and a local .env file.</p><a class="guide" href="https://github.com/RakshitRi117/RaRi#quick-start">Open the setup guide ↗</a></div>
 <div class="panel command"><div class="between"><span class="caption">Terminal</span><button id="copy" type="button">Copy commands</button></div><div id="commands"><code>git clone https://github.com/RakshitRi117/RaRi.git</code><code>cd RaRi</code><code>python -m venv .venv</code></div></div>
 </section>
@@ -402,43 +475,73 @@ get('copy').onclick=async()=>{
 };
 
 const tours={
- book:[
-   ['Ask about a policy','RaRi adds the question to the conversation. Its prompt directs the model to search the knowledge base for policy questions.','“What receipt do I need for travel expenses?”'],
-   ['Request a search','The model streams a tool name and arguments. RaRi assembles the fragments, then runs the matching Python function.','search_knowledge_base(\n  query="travel receipt"\n)'],
-   ['Rank the passages','The agent compares the query embedding to each stored paragraph and returns the two closest matches with their source labels.','[fieldwork.txt #1]\nAttach one receipt per journey and include the workshop code.'],
-   ['Read the citation','The model uses those passages to compose a reply. You can check the claim against the second paragraph of the source file.','“Include a receipt for each journey and the workshop code. (fieldwork.txt #1)”']
+ rag:[
+   ['Index','Retrieval-augmented generation (RAG)','RaRi splits text files into paragraphs, gives each one a source label and embeds the text. A local JSON index lets it reuse those vectors on later starts.','fieldwork.txt\n  #0  Expense deadline\n  #1  Receipt requirements\n\n→ Text, source and vector','rag.py'],
+   ['Query','Turn a question into a search','For a policy question, the system prompt tells the model to request a knowledge base search. The search tool embeds the query using the same embedding model.','“What receipt do I need for travel expenses?”\n\nsearch_knowledge_base(\n  query="travel receipt"\n)','tools.py'],
+   ['Rank','Find the closest passages','NumPy compares the query vector with each paragraph by cosine similarity. The tool takes the two highest-ranked passages. Here is one of the matches.','[fieldwork.txt #1]\nAttach one receipt per journey and include the workshop code.','rag.py'],
+   ['Cite','Show where the answer came from','The chat model receives the labelled passages. RaRi asks it to cite the answer or say when the text is insufficient. Paragraph numbers start at zero.','“Include one receipt per journey and the workshop code. (fieldwork.txt #1)”','RaRi.py']
  ],
- weather:[
-   ['Start with an unnamed city','This question needs two pieces of information. The agent can ask one tool for a city and a second tool for current conditions.','“What’s the weather in my city?”'],
-   ['Resolve the location','The city tool returns a fixed example location. It does not read a GPS sensor or use your browser location.','get_user_city()\n→ "Bangalore"'],
-   ['Call the weather tool','The Python tool passes that city to wttr.in. This walkthrough uses an illustrative result and makes no weather request.','get_city_weather("Bangalore")\n→ "Bangalore: 24 °C, clear"'],
-   ['Stream the answer','RaRi passes the tool result back to the model. It streams the response to the terminal and saves the completed turn locally.','“It’s clear and 24 °C in Bangalore.”\n\nIllustrative weather only']
+ mcp:[
+   ['Connect','Model Context Protocol (MCP)','The example starts a separate FastMCP knowledge base server. A Python client connects to it and opens an asynchronous session.','Client(Path(SERVER_FILE))\n\n→ Knowledge Base Server','code_snippets/mcp_client_test.py'],
+   ['Discover','Ask the server which tools it offers','The client calls list_tools() and reads each tool’s name, description and input schema. This server offers a single search tool.','await client.list_tools()\n\n→ search_knowledge_base\n  Input • query','code_snippets/mcp_client_test.py'],
+   ['Call','Request a search by name','The client sends the tool name and arguments with call_tool(). This walkthrough uses a travel question from the sample documents.','await client.call_tool(\n  "search_knowledge_base",\n  {"query": "travel receipt"}\n)','code_snippets/mcp_client_test.py'],
+   ['Read','Receive source-labelled text','The server returns two passages and the client prints the text. The example below shows one excerpt. The client leaves any further answer generation to the caller.','[fieldwork.txt #1]\nAttach one receipt per journey and include the workshop code.','mcp_servers/knowledgeBase/knowledgeBaseServer.py']
+ ],
+ tools:[
+   ['Stream','Collect a streamed tool call','The model can request a tool as it streams. RaRi joins fragments by call index so the function name, arguments and call ID stay together.','“What’s the weather in my city?”\n\n→ get_user_city()','RaRi.py'],
+   ['Resolve','Resolve the location','The terminal calls a Python function that returns a preset city. RaRi passes this result back to the model with the matching call ID.','get_user_city()\n→ "Bangalore"','tools.py'],
+   ['Chain','Use one result in the next call','The model can use that city for its next tool call. The Python function queries wttr.in. The weather shown here is fictional.','get_city_weather("Bangalore")\n→ "Bangalore: 24 °C, clear"','tools.py'],
+   ['Reply','Stream the reply','The model can now answer using the tool result. The loop allows up to five model rounds for a question, then falls back if the task is unfinished.','“It’s clear and 24 °C in Bangalore.”\n\nIllustrative weather only','RaRi.py']
+ ],
+ memory:[
+   ['Save','Keep the conversation locally','RaRi writes the messages and tool results to a temporary JSON file, then replaces the saved chat. The opening message provides the title.','“What receipt do I need?”\n\n→ chat_history/\n  YYYY-MM-DD_HH-MM-SS.json','memory.py'],
+   ['List','Find a previous chat','Use /chats to see titles, message counts and update times, with the most recent conversation first. Starting a new chat keeps the previous one.','/chats\n1. What receipt do I need? — 4 messages\n\n/new  →  Start fresh','memory.py'],
+   ['Resume','Restore the message history','Use /resume and choose a chat by number. RaRi places the current system prompt before the saved messages and reopens that conversation.','/resume\n→ Choose chat 1\n\nSystem prompt + saved messages','RaRi.py'],
+   ['Ask','Ask a follow-up','The next request sends the restored history to your configured chat provider. The model can use the earlier exchange to understand what “it” refers to.','“What code goes with it?”\n\n→ Earlier context: travel receipts\n→ New question: workshop code','RaRi.py']
  ]
 };
 const stages=[...document.querySelectorAll('.stage')];
-let mode='book',index=0,playback;
+const cases=[...document.querySelectorAll('[data-tour]')];
+let mode='rag',index=0,playback;
 function pause(){
  clearInterval(playback);playback=undefined;
  get('replay').textContent='▷  Play steps';get('replay').setAttribute('aria-label','Play steps');
 }
 function draw(i){
  index=i;
- const [title,description,sample]=tours[mode][i];
+ const [,title,description,sample,source]=tours[mode][i];
  get('stageTitle').textContent=title;get('stageInfo').textContent=description;
  get('example').textContent=sample;
+ get('sourceLink').href='https://github.com/RakshitRi117/RaRi/blob/main/'+source;
+ get('sourceLink').textContent='View '+source.split('/').pop()+' ↗';
  stages.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
  if(!reduce.matches)get('frame').animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});
 }
-for(const id of ['book','weather'])get(id).onclick=()=>{
- pause();mode=id;for(const k of ['book','weather'])get(k).setAttribute('aria-pressed',String(k===id));draw(0)
-};
+function showTour(name){
+ pause();mode=name;
+ cases.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tour===mode)));
+ stages.forEach((b,i)=>b.querySelector('b').textContent=tours[mode][i][0]);
+ draw(0);
+}
+function tourFromLink(){
+ const selected=cases.find(b=>b.dataset.tour===location.hash.slice(1));
+ if(selected)showTour(selected.dataset.tour);
+ else if(!mode || location.hash==='#design')showTour('rag');
+ else pause();
+}
+cases.forEach(button=>button.onclick=()=>{
+ showTour(button.dataset.tour);
+ history.replaceState(null,'','#'+mode);
+});
 stages.forEach((b,i)=>b.onclick=()=>{pause();draw(i)});
 get('replay').onclick=()=>{
  if(playback!==undefined){pause();return}
  draw(0);get('replay').textContent='Ⅱ  Pause';get('replay').setAttribute('aria-label','Pause');
- playback=setInterval(()=>{draw(index+1);if(index===3)pause()},4200);
+ playback=setInterval(()=>{draw(index+1);if(index===3)pause()},5400);
 };
-draw(0);
+showTour('rag');
+window.addEventListener('hashchange',tourFromLink);
+if(location.hash)tourFromLink();
 const mast=document.querySelector('.mast'),art=document.querySelector('.art');
 mast.addEventListener('pointermove',e=>{
  if(e.pointerType!=='mouse'||reduce.matches)return;
